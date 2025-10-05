@@ -1,0 +1,187 @@
+int motorDurumu = LOW;
+int oncekiButon = LOW;
+int ldrValue;
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+LiquidCrystal_I2C lcd(0x3F, 16, 2);
+
+void setup() {
+  pinMode(1, INPUT);    
+  pinMode(A1,OUTPUT);
+  pinMode(10,OUTPUT);
+  pinMode(7, OUTPUT);
+  pinMode(6, OUTPUT);
+  pinMode(5, OUTPUT);
+  pinMode(4, OUTPUT);
+  pinMode(12, OUTPUT);
+  pinMode(11, OUTPUT);
+  digitalWrite(7, LOW); 
+  lcd.init();          
+  lcd.backlight(); 
+  lcd.setCursor(0, 0);
+  lcd.print("Kapilar acik");
+  lcd.setCursor(0, 1);
+  lcd.print("Motor calismaz");
+  digitalWrite(4, LOW);
+  digitalWrite(5, HIGH);
+  digitalWrite(6, LOW);
+  while(digitalRead(3)==LOW);
+  digitalWrite(4, HIGH); 
+  digitalWrite(5, HIGH);
+  digitalWrite(6, HIGH);
+  lcd.clear();
+  digitalWrite(A1,HIGH);
+  tone(10,1700);
+ 
+
+
+
+  lcd.setCursor(0, 0);          
+  lcd.print("Kemeri takin");    
+ 
+  while(digitalRead(2)==LOW); // kemer butonu
+  digitalWrite(A1,LOW);
+  noTone(10);
+  lcd.clear();
+  while (digitalRead(1) == LOW);  // aracı çalıştır butonu
+  delay(200); // Debounce için
+  pinMode(13, OUTPUT);     
+  lcd.clear();
+
+  // Buton bırakılmadan loop'a geçilmesin
+  while (digitalRead(1) == HIGH);
+}
+
+
+
+void loop() {
+  int motor_Buton = digitalRead(1);
+    digitalWrite(4, HIGH); 
+    digitalWrite(5, HIGH);
+    digitalWrite(6, HIGH);
+
+  // Sadece LOW → HIGH geçişinde çalışır
+  if (motor_Buton == HIGH && oncekiButon == LOW) {
+    motorDurumu = !motorDurumu;             // Durumu değiştir
+    digitalWrite(13, motorDurumu);          // Motoru aç/kapat
+    delay(200);                             // Debounce
+  }
+
+
+
+
+
+
+  oncekiButon = motor_Buton; // Durumu güncelle
+  int analogDeger = analogRead(A0);
+  float voltaj = analogDeger * (5.0 / 1023.0);
+  float sicaklik = voltaj * 100;  // LM35 için: 10mV = 1°C
+
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("Sicaklik: ");
+  lcd.print(sicaklik, 1);
+  lcd.print("C");
+  delay(300);
+
+  if (sicaklik > 25.0) {
+    digitalWrite(7, HIGH);  // Fan çalıştır
+    lcd.setCursor(0, 1);
+    lcd.print("Klima Acildi");
+    delay(300);
+    lcd.clear();
+  } else {
+    digitalWrite(7, LOW);   // Fan durdur
+    delay(200);
+    lcd.clear();  // LCD'yi temizlemek için zaman ver
+  }
+  delay(1000);  // Sıcaklık güncellemesi için 1 sn bekle
+
+
+
+
+
+
+  ldrValue = analogRead(A2);
+  lcd.setCursor(0, 0);
+  lcd.print("Isik: ");
+  lcd.print(ldrValue);
+  delay(1000); // bir göz kırpması kadar bekle
+
+  if (ldrValue <= 250) {
+    digitalWrite(12, HIGH); // farları aç
+    lcd.setCursor(0, 1);
+    lcd.print("Farlar Acik ");
+    delay(1000);
+    lcd.clear();
+  } else {
+    digitalWrite(12, LOW); // farları kapat
+    lcd.setCursor(0, 1);
+    lcd.print("Farlar Kapali ");
+    delay(1000);
+    lcd.clear();
+  }
+  delay(1000);
+
+
+
+
+
+  lcd.clear();
+  lcd.setCursor(0, 0);
+
+
+
+
+
+
+
+  int sensorDeger = analogRead(A7);  
+  float seviye = (sensorDeger / 1023.0) * 100;
+
+  if (seviye < 1) {
+    lcd.print("Yakit Bitti");
+    lcd.setCursor(0, 1);
+    lcd.print("Motor Durdu");
+    digitalWrite(4, HIGH); // Tum isiklar sonsun
+    digitalWrite(5, HIGH);
+    digitalWrite(6, HIGH);
+    digitalWrite(12, LOW); // farları kapat
+    digitalWrite(11, LOW);
+    motorDurumu = !motorDurumu;      // Durumu değiştir
+    digitalWrite(13, motorDurumu);
+    delay(200);
+    lcd.clear();  
+    delay(3000);
+    lcd.print("Yakit kondu");
+    motorDurumu = !motorDurumu;      // Durumu değiştir
+    digitalWrite(13, motorDurumu);  
+    delay(300);
+    lcd.clear();
+  } 
+  else if (seviye <= 5) {
+    lcd.print("Kritik: Yakit %");
+    lcd.print((int)seviye);
+    for(int i=0;i<5;i++)
+    {
+      digitalWrite(11, HIGH); 
+    delay(500);
+      digitalWrite(11, LOW); 
+    delay(500);
+    }
+  } 
+  else if (seviye <= 10) {
+    lcd.print("Uyari: Yakit %");
+    lcd.print((int)seviye);
+      digitalWrite(11, HIGH); 
+    delay(1000);
+  } 
+  else {
+    lcd.print("Yakit Seviyesi");
+    lcd.setCursor(0, 1);
+    lcd.print("%");
+    lcd.print((int)seviye);
+    digitalWrite(11, LOW); 
+    delay(1000);
+  }
+}
